@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+  :root{--bg:#F5F0FF;--primary:#5B4FCF;--accent:#F4A261;--green:#2EC4B6;--white:#FFFFFF;--text:#1a1a2e;--soft:#EDE9FF;--border:#C8BFFF;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{background:var(--primary);color:white;display:flex;align-items:center;justify-content:space-between;padding:10px 24px;flex-shrink:0;}
+  .topbar h1{font-size:1.1rem;font-weight:800;}
+  .slide-counter{font-size:1rem;background:rgba(255,255,255,.2);padding:4px 14px;border-radius:20px;}
+  .progress-bar{height:6px;background:#C8BFFF;flex-shrink:0;}
+  .progress-fill{height:100%;background:var(--accent);transition:width .4s;}
+  .slide-area{flex:1;overflow:hidden;}
+  .slide{display:none;height:100%;padding:16px 28px 10px;flex-direction:column;gap:10px;overflow-y:auto;}
+  .slide.active{display:flex;}
+  .slide-title{font-size:1.6rem;font-weight:800;color:var(--primary);line-height:1.2;}
+  .slide-subtitle{font-size:1rem;color:#555;font-weight:600;}
+  .tag{display:inline-block;padding:4px 13px;border-radius:20px;font-size:.83rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+  .tag-starter{background:#FFE8CC;color:#C0620A;}
+  .tag-vocab{background:#E8D5FF;color:#6A1B9A;}
+  .tag-viz{background:#D0F0FF;color:#0A5A8A;}
+  .tag-objectives{background:#D4F1EE;color:#1A7A74;}
+  .tag-learn{background:#EDE9FF;color:var(--primary);}
+  .tag-filesize{background:#FFF3CD;color:#856404;}
+  .tag-hinge{background:#FFD6E0;color:#A0174D;}
+  .tag-exam{background:#D6EDFF;color:#1A5FA0;}
+  .tag-summary{background:#D4F1EE;color:#1A7A74;}
+  .section-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+  .time-pill{background:#FFF3E0;border:2px solid var(--accent);border-radius:20px;padding:3px 12px;font-size:.83rem;font-weight:700;color:#7a3b00;}
+  .card{background:var(--white);border:2px solid var(--border);border-radius:14px;padding:13px 18px;}
+  .card-accent{border-left:6px solid var(--accent);}
+  .card-green{border-left:6px solid var(--green);}
+  .card-primary{border-left:6px solid var(--primary);}
+  .card-yellow{border-left:6px solid #f5c518;}
+  .mcq-q{font-weight:800;font-size:1.05rem;margin-bottom:9px;color:var(--primary);}
+  .mcq-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .mcq-option{background:var(--soft);border:2px solid var(--border);border-radius:12px;padding:10px 14px;font-size:1rem;cursor:pointer;transition:all .2s;font-weight:700;user-select:none;}
+  .mcq-option:hover{border-color:var(--primary);background:#ddd8ff;}
+  .mcq-option.correct{background:#C8F7C5;border-color:#2ecc71;color:#1a5e1a;}
+  .mcq-option.wrong{background:#FFCDD2;border-color:#e53935;color:#7a1010;}
+  .mcq-option.locked{pointer-events:none;}
+  .vocab-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .vocab-card{background:var(--white);border:2px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;transition:all .2s;user-select:none;}
+  .vocab-card:hover{border-color:var(--primary);}
+  .vocab-term{font-weight:800;font-size:1.02rem;color:var(--primary);margin-bottom:3px;}
+  .vocab-def{font-size:.93rem;font-weight:600;color:#444;display:none;line-height:1.5;margin-top:4px;}
+  .vocab-card.revealed .vocab-def{display:block;}
+  .vocab-card.revealed{background:var(--soft);border-color:var(--primary);}
+  .vocab-hint{font-size:.82rem;color:#999;font-weight:600;font-style:italic;}
+  .hinge-options{display:flex;flex-direction:column;gap:8px;margin-top:9px;}
+  .hinge-opt{background:var(--soft);border:2px solid var(--border);border-radius:12px;padding:11px 15px;font-size:1.02rem;font-weight:700;cursor:pointer;transition:all .2s;user-select:none;}
+  .hinge-opt:hover{border-color:var(--primary);}
+  .hinge-opt.correct{background:#C8F7C5;border-color:#2ecc71;color:#1a5e1a;}
+  .hinge-opt.wrong{background:#FFCDD2;border-color:#e53935;color:#7a1010;}
+  .hinge-opt.locked{pointer-events:none;}
+  .reveal-btn{background:var(--primary);color:white;border:none;border-radius:11px;padding:10px 22px;font-family:'Nunito',sans-serif;font-weight:800;font-size:1rem;cursor:pointer;align-self:flex-start;margin-top:6px;}
+  .reveal-btn:hover{background:#4a3fb0;}
+  .hidden{display:none;}
+  .model-box{background:#C8F7C5;border:2px solid #2ecc71;border-radius:12px;padding:13px 17px;font-size:1rem;font-weight:600;color:#1a5e1a;margin-top:9px;line-height:1.6;}
+  .hero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:13px;}
+  .hero .big-emoji{font-size:3.8rem;}
+  .hero h2{font-size:1.9rem;font-weight:800;color:var(--primary);}
+  .hero p{font-size:1.1rem;color:#555;max-width:500px;font-weight:600;line-height:1.5;}
+  .info-chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;}
+  .chip{background:var(--soft);border:2px solid var(--border);border-radius:20px;padding:6px 15px;font-size:.93rem;font-weight:700;color:var(--primary);}
+  .obj-list{list-style:none;display:flex;flex-direction:column;gap:8px;}
+  .obj-list li{background:var(--white);border:2px solid var(--border);border-radius:12px;padding:10px 15px;font-size:1.02rem;font-weight:600;display:flex;align-items:center;gap:10px;line-height:1.4;}
+  .obj-icon{font-size:1.15rem;flex-shrink:0;}
+  .analogy-row{display:grid;grid-template-columns:1fr auto 1fr;gap:11px;align-items:center;}
+  .analogy-box{background:var(--white);border:2px solid var(--border);border-radius:14px;padding:13px;text-align:center;}
+  .analogy-box .big{font-size:2rem;}
+  .analogy-box h3{font-size:.97rem;font-weight:800;color:var(--primary);margin:5px 0 3px;}
+  .analogy-box p{font-size:.88rem;color:#555;line-height:1.4;}
+  .arrow{font-size:1.9rem;color:var(--accent);font-weight:800;text-align:center;}
+  .highlight-box{background:#FFF3E0;border:2px solid var(--accent);border-radius:12px;padding:10px 15px;font-size:.98rem;font-weight:700;color:#7a3b00;text-align:center;line-height:1.5;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+  .info-card{background:var(--white);border:2px solid var(--border);border-radius:14px;padding:13px 15px;}
+  .info-card h3{font-size:.97rem;font-weight:800;color:var(--primary);margin-bottom:7px;}
+  .info-card li,.info-card p{font-size:.95rem;font-weight:600;color:#333;line-height:1.55;}
+  .info-card ul{padding-left:17px;}
+  .formula-box{background:#FFF8E1;border:3px solid #f5c518;border-radius:14px;padding:14px 19px;text-align:center;}
+  .formula-text{font-size:1.15rem;font-weight:800;color:#5a3e00;}
+  .formula-sub{font-size:.95rem;font-weight:600;color:#7a5500;margin-top:4px;}
+  .worked-steps{display:flex;flex-direction:column;gap:7px;margin-top:4px;}
+  .step{background:var(--white);border:2px solid var(--border);border-radius:11px;padding:9px 14px;font-size:.97rem;font-weight:700;display:flex;align-items:center;gap:11px;}
+  .step-num{background:var(--primary);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:.82rem;flex-shrink:0;}
+  table{width:100%;border-collapse:collapse;font-size:.95rem;}
+  th{background:var(--primary);color:white;padding:8px 10px;text-align:left;font-size:.97rem;}
+  td{padding:7px 10px;border-bottom:1px solid var(--border);font-weight:600;}
+  tr:nth-child(even) td{background:var(--soft);}
+  .checklist{display:flex;flex-direction:column;gap:7px;}
+  .check-item{display:flex;align-items:center;gap:10px;background:var(--white);border:2px solid var(--border);border-radius:11px;padding:9px 13px;font-size:.98rem;font-weight:600;}
+  .check-item input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);cursor:pointer;flex-shrink:0;}
+  .bottombar{background:var(--white);border-top:2px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:9px 24px;flex-shrink:0;}
+  .nav-btn{background:var(--primary);color:white;border:none;border-radius:11px;padding:9px 22px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.97rem;cursor:pointer;}
+  .nav-btn:hover{background:#4a3fb0;}
+  .nav-btn:disabled{background:#ccc;cursor:default;}
+  .nav-dots{display:flex;gap:7px;}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--border);cursor:pointer;transition:background .2s;}
+  .dot.active{background:var(--primary);}
+  ::-webkit-scrollbar{width:5px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+
+  /* ── VISUALISER ── */
+  .viz-container{background:var(--white);border:2px solid var(--border);border-radius:16px;padding:14px 18px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;}
+  .viz-tabs{display:flex;gap:7px;flex-wrap:wrap;}
+  .viz-tab{background:var(--soft);border:2px solid var(--border);border-radius:10px;padding:7px 15px;font-size:.92rem;font-weight:700;cursor:pointer;color:var(--primary);transition:all .2s;user-select:none;}
+  .viz-tab.active{background:var(--primary);color:white;border-color:var(--primary);}
+  .viz-panel{display:none;flex-direction:column;gap:10px;flex:1;min-height:0;}
+  .viz-panel.active{display:flex;}
+
+  /* shared canvas row */
+  .vis-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;}
+  .vis-left{display:flex;flex-direction:column;align-items:center;gap:8px;flex-shrink:0;}
+  .vis-right{flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;}
+  .info-bubble{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:.92rem;font-weight:700;color:var(--text);line-height:1.6;}
+  .fact-badge{background:#FFE8CC;border:2px solid var(--accent);border-radius:10px;padding:8px 13px;font-size:.9rem;font-weight:800;color:#7a3b00;}
+  .ctrl-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .ctrl-btn{background:var(--soft);border:2px solid var(--border);border-radius:9px;padding:7px 14px;font-size:.9rem;font-weight:700;cursor:pointer;color:var(--text);font-family:'Nunito',sans-serif;transition:all .2s;}
+  .ctrl-btn:hover,.ctrl-btn.active-tool{background:var(--primary);color:white;border-color:var(--primary);}
+  .slider-group{display:flex;flex-direction:column;gap:3px;}
+  .slider-group label{font-size:.92rem;font-weight:800;color:var(--primary);}
+  input[type=range]{accent-color:var(--primary);width:100%;}
+  .stat-box{background:var(--soft);border-radius:9px;padding:8px 13px;font-size:.9rem;font-weight:700;color:var(--text);line-height:1.6;}
+  .cd-depth-btns{display:flex;gap:7px;flex-wrap:wrap;}
+  .cd-depth-btn{background:var(--soft);border:2px solid var(--border);border-radius:9px;padding:7px 13px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;color:var(--text);transition:all .2s;}
+  .cd-depth-btn:hover,.cd-depth-btn.active{background:var(--primary);color:white;border-color:var(--primary);}
+  .cd-palette{display:flex;flex-wrap:wrap;gap:4px;max-width:260px;}
+  .cd-swatch{width:22px;height:22px;border-radius:4px;border:1.5px solid transparent;}
+  canvas{border-radius:10px;border:2px solid var(--border);}
+
+  /* bitmap draw */
+  #bitmapGrid{display:grid;gap:2px;cursor:crosshair;}
+  .bpx{border:1.5px solid #bbb;display:flex;align-items:center;justify-content:center;font-size:.55rem;font-weight:700;color:#aaa;transition:background .1s;user-select:none;}
+  .bpx.on{background:#1a1a2e;color:white;border-color:#444;}
+  .bpx.off{background:#f9f9f9;}
+  .binary-rows{font-family:monospace;font-size:.85rem;font-weight:700;color:var(--primary);line-height:1.9;background:var(--soft);border-radius:10px;padding:8px 12px;word-break:break-all;}
+  .px-badge{background:#FFE8CC;border:2px solid var(--accent);border-radius:9px;padding:5px 12px;font-size:.88rem;font-weight:800;color:#7a3b00;text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🖥️ Binary &amp; Images — Year 10 GCSE CS</h1>
+  <span class="slide-counter" id="slideCounter">1 / 11</span>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:9.09%"></div></div>
+
+<div class="slide-area">
+
+<!-- S1 TITLE -->
+<div class="slide active" id="s1">
+  <div class="hero">
+    <div class="big-emoji">🖼️</div>
+    <h2>How Does a Computer See a Picture?</h2>
+    <p>Discover how computers use <strong>just 0s and 1s</strong> to store and display every image you've ever seen on a screen.</p>
+    <div class="info-chips">
+      <span class="chip">📅 Year 10 GCSE CS</span>
+      <span class="chip">⏱️ 20–25 mins</span>
+      <span class="chip">🎯 Introductory Lesson</span>
+    </div>
+  </div>
+</div>
+
+<!-- S2 STARTER -->
+<div class="slide" id="s2">
+  <div class="section-meta"><span class="tag tag-starter">⚡ Starter</span><span class="time-pill">⏱️ ~3 mins</span></div>
+  <div class="slide-title">Warm-Up — Show Me on Your Whiteboards!</div>
+  <div class="slide-subtitle">Write your answer first, then click to check 🙌</div>
+  <div class="card card-accent">
+    <div class="mcq-q">Q1 — How many digits does binary use?</div>
+    <div class="mcq-grid" id="mcq1">
+      <div class="mcq-option" onclick="mcq('mcq1',this,'wrong')">A) 8</div>
+      <div class="mcq-option" onclick="mcq('mcq1',this,'wrong')">B) 10</div>
+      <div class="mcq-option" onclick="mcq('mcq1',this,'correct')">C) 2</div>
+      <div class="mcq-option" onclick="mcq('mcq1',this,'wrong')">D) 16</div>
+    </div>
+  </div>
+  <div class="card card-green">
+    <div class="mcq-q">Q2 — What is a pixel?</div>
+    <div class="mcq-grid" id="mcq2">
+      <div class="mcq-option" onclick="mcq('mcq2',this,'wrong')">A) A type of font</div>
+      <div class="mcq-option" onclick="mcq('mcq2',this,'correct')">B) The smallest dot on a screen</div>
+      <div class="mcq-option" onclick="mcq('mcq2',this,'wrong')">C) A binary number</div>
+      <div class="mcq-option" onclick="mcq('mcq2',this,'wrong')">D) A unit of file size</div>
+    </div>
+  </div>
+  <div class="card card-primary">
+    <div class="mcq-q">Q3 — What does "bit" stand for?</div>
+    <div class="mcq-grid" id="mcq3">
+      <div class="mcq-option" onclick="mcq('mcq3',this,'wrong')">A) Big Integer Type</div>
+      <div class="mcq-option" onclick="mcq('mcq3',this,'wrong')">B) Binary Instruction Token</div>
+      <div class="mcq-option" onclick="mcq('mcq3',this,'correct')">C) Binary Digit</div>
+      <div class="mcq-option" onclick="mcq('mcq3',this,'wrong')">D) Byte in Transfer</div>
+    </div>
+  </div>
+</div>
+
+<!-- S3 OBJECTIVES -->
+<div class="slide" id="s3">
+  <div class="section-meta"><span class="tag tag-objectives">🎯 Objectives</span><span class="time-pill">⏱️ ~1 min</span></div>
+  <div class="slide-title">What Will You Learn Today?</div>
+  <ul class="obj-list">
+    <li><span class="obj-icon">🔲</span><span>I can explain what a <strong>pixel</strong> is and how it makes up an image</span></li>
+    <li><span class="obj-icon">⬛</span><span>I can describe how <strong>binary (0s and 1s)</strong> represents black and white images</span></li>
+    <li><span class="obj-icon">🌈</span><span>I can explain what <strong>colour depth</strong> means and why more bits = more colours</span></li>
+    <li><span class="obj-icon">📐</span><span>I can calculate <strong>image file size</strong> using a formula</span></li>
+  </ul>
+  <div class="highlight-box">💡 By the end, you'll understand how every photo on your phone is just a long list of binary numbers!</div>
+</div>
+
+<!-- S4 VISUALISER -->
+<div class="slide" id="s4">
+  <div class="section-meta"><span class="tag tag-viz">🔬 Interactive Visualiser</span><span class="time-pill">⏱️ ~5 mins</span></div>
+  <div class="slide-title">See It In Action!</div>
+  <div class="viz-container">
+    <div class="viz-tabs">
+      <div class="viz-tab active"  onclick="switchViz('bitmap')">🖊️ Bitmap Image</div>
+      <div class="viz-tab" onclick="switchViz('pixel')">🔍 Pixels in a Photo</div>
+      <div class="viz-tab" onclick="switchViz('resolution')">📐 Resolution</div>
+      <div class="viz-tab" onclick="switchViz('colourdepth')">🌈 Colour Depth</div>
+    </div>
+
+    <!-- BITMAP PANEL -->
+    <div class="viz-panel active" id="vp-bitmap">
+      <div class="vis-row">
+        <div class="vis-left">
+          <div class="ctrl-row">
+            <span style="font-weight:800;font-size:.9rem;color:var(--primary);">Grid:</span>
+            <button class="ctrl-btn" onclick="resizeBitmap(6)">6×6</button>
+            <button class="ctrl-btn active-tool" id="btn8" onclick="resizeBitmap(8)">8×8</button>
+            <button class="ctrl-btn" onclick="resizeBitmap(10)">10×10</button>
+            <button class="ctrl-btn" onclick="clearBitmap()">🗑️ Clear</button>
+            <button class="ctrl-btn" onclick="fillSmiley()">😊 Smiley</button>
+            <button class="ctrl-btn" onclick="fillHeart()">❤️ Heart</button>
+          </div>
+          <div id="bitmapGrid"></div>
+          <div class="px-badge" id="pixelBadge">64 pixels total | 0 black</div>
+        </div>
+        <div class="vis-right">
+          <div class="info-bubble">✏️ <strong>Each square = 1 pixel.</strong> Click or drag to paint pixels black.<br>Watch the binary update — <strong>1 = black, 0 = white</strong>.<br>This is exactly how a real bitmap file is stored!</div>
+          <div style="font-weight:800;font-size:.93rem;color:var(--primary);">Binary output (row by row):</div>
+          <div class="binary-rows" id="binaryRows">—</div>
+          <div class="fact-badge">💡 A bitmap is literally a <strong>"map of bits"</strong> — one bit per pixel for B&amp;W!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIXEL PANEL — real photo rendered on canvas -->
+    <div class="viz-panel" id="vp-pixel">
+      <div class="vis-row">
+        <div class="vis-left">
+          <canvas id="pixCanvas" width="260" height="200" style="cursor:crosshair;"></canvas>
+          <div class="slider-group" style="width:260px;">
+            <label>🔍 Pixel size: <span id="pixSizeVal">1</span>px blocks</label>
+            <input type="range" id="pixSlider" min="1" max="30" value="1" oninput="updatePixelView()">
+          </div>
+          <div id="pixHoverInfo" class="px-badge" style="width:260px;text-align:center;">← Drag slider to zoom into pixels</div>
+        </div>
+        <div class="vis-right">
+          <div class="info-bubble">
+            🖼️ <strong>What you're seeing:</strong> A real photographic scene drawn as coloured pixels.<br><br>
+            🔍 <strong>Drag the slider right</strong> to increase pixel block size — you'll see the individual coloured squares that make up the image.<br><br>
+            📺 A <strong>Full HD screen</strong> = 1920 × 1080 = <strong>2,073,600 pixels</strong><br>
+            📱 iPhone 15 camera = <strong>48 megapixels</strong> = 48,000,000 pixels per photo!
+          </div>
+          <div class="fact-badge" id="pixFactBadge">At 1px blocks → the image looks smooth and natural</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESOLUTION PANEL -->
+    <div class="viz-panel" id="vp-resolution">
+      <div class="vis-row">
+        <div class="vis-left">
+          <canvas id="resCanvas" width="260" height="200"></canvas>
+          <div id="resLabel" style="font-size:.9rem;font-weight:800;color:var(--primary);">Resolution: 20×16</div>
+        </div>
+        <div class="vis-right">
+          <div class="slider-group">
+            <label>Width: <span id="resWLbl">20</span> px</label>
+            <input type="range" id="resW" min="4" max="80" value="20" oninput="updateRes()">
+          </div>
+          <div class="slider-group">
+            <label>Height: <span id="resHLbl">16</span> px</label>
+            <input type="range" id="resH" min="4" max="60" value="16" oninput="updateRes()">
+          </div>
+          <div class="stat-box" id="resStat">Total pixels: 320<br>At 8-bit → 2,560 bits to store</div>
+          <div class="info-bubble">
+            📸 <strong>Same photo, different resolutions.</strong><br>
+            Low resolution → blocky, blurry<br>
+            High resolution → sharp, detailed<br><br>
+            ⬆️ More pixels = <strong>better quality</strong> but <strong>larger file size</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLOUR DEPTH PANEL -->
+    <div class="viz-panel" id="vp-colourdepth">
+      <div class="vis-row">
+        <div class="vis-left">
+          <canvas id="cdCanvas" width="260" height="200"></canvas>
+          <div id="cdLabel" style="font-size:.9rem;font-weight:800;color:var(--primary);">1-bit — 2 colours</div>
+          <div class="cd-depth-btns">
+            <button class="cd-depth-btn active" onclick="setDepth(1,this)">1-bit</button>
+            <button class="cd-depth-btn" onclick="setDepth(2,this)">2-bit</button>
+            <button class="cd-depth-btn" onclick="setDepth(4,this)">4-bit</button>
+            <button class="cd-depth-btn" onclick="setDepth(8,this)">8-bit</button>
+          </div>
+        </div>
+        <div class="vis-right">
+          <div class="stat-box" id="cdInfo">
+            <strong>1-bit</strong> = 2¹ = <strong>2 colours</strong><br>
+            Each pixel needs only <strong>1 bit</strong> of storage.<br>
+            Used for: simple B&amp;W icons &amp; fax machines
+          </div>
+          <div style="font-weight:800;font-size:.9rem;color:var(--primary);">Available colours:</div>
+          <div class="cd-palette" id="cdPalette"></div>
+          <div class="info-bubble">
+            🌈 <strong>Colour depth</strong> = bits per pixel<br>
+            More bits → more colour choices → more realistic image<br><br>
+            Formula: <strong>Colours = 2^(colour depth)</strong><br>
+            e.g. 2⁸ = <strong>256 colours</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S5 VOCAB -->
+<div class="slide" id="s5">
+  <div class="section-meta"><span class="tag tag-vocab">📚 Key Vocabulary</span><span class="time-pill">⏱️ ~2 mins</span></div>
+  <div class="slide-title">Words You Need to Know</div>
+  <div class="slide-subtitle">Click each card to reveal the definition 👇</div>
+  <div class="vocab-grid">
+    <div class="vocab-card" onclick="revealVocab(this)"><div class="vocab-term">🔲 Pixel</div><div class="vocab-hint">Click to reveal...</div><div class="vocab-def">The <strong>smallest single dot</strong> on a screen or in a digital image. Every image is made up of thousands or millions of pixels.</div></div>
+    <div class="vocab-card" onclick="revealVocab(this)"><div class="vocab-term">🔢 Bit</div><div class="vocab-hint">Click to reveal...</div><div class="vocab-def">Short for <strong>Binary Digit</strong>. The smallest unit of data — either <strong>0</strong> or <strong>1</strong>.</div></div>
+    <div class="vocab-card" onclick="revealVocab(this)"><div class="vocab-term">🌈 Colour Depth</div><div class="vocab-hint">Click to reveal...</div><div class="vocab-def">The <strong>number of bits used per pixel</strong>. More bits = more possible colours. Also called bit depth.</div></div>
+    <div class="vocab-card" onclick="revealVocab(this)"><div class="vocab-term">📏 Resolution</div><div class="vocab-hint">Click to reveal...</div><div class="vocab-def">The <strong>total number of pixels</strong> in an image, given as width × height (e.g. 1920×1080). Higher resolution = more detail.</div></div>
+    <div class="vocab-card" onclick="revealVocab(this)"><div class="vocab-term">💾 File Size</div><div class="vocab-hint">Click to reveal...</div><div class="vocab-def">The <strong>total number of bits</strong> needed to store an image. Calculated as: Width × Height × Colour Depth.</div></div>
+    <div class="vocab-card" onclick="revealVocab(this)"><div class="vocab-term">⚡ Binary</div><div class="vocab-hint">Click to reveal...</div><div class="vocab-def">A <strong>number system using only 0s and 1s</strong>. Computers use binary because circuits have two states: on (1) and off (0).</div></div>
+  </div>
+</div>
+
+<!-- S6 ANALOGY -->
+<div class="slide" id="s6">
+  <div class="section-meta"><span class="tag tag-learn">💡 Hook &amp; Analogy</span><span class="time-pill">⏱️ ~2 mins</span></div>
+  <div class="slide-title">Think About It Like This…</div>
+  <div class="analogy-row">
+    <div class="analogy-box"><div class="big">🔦</div><h3>A Light Switch</h3><p>Either <strong>ON</strong> or <strong>OFF</strong> — nothing in between.<br><strong>1 = ON &nbsp;|&nbsp; 0 = OFF</strong></p></div>
+    <div class="arrow">→</div>
+    <div class="analogy-box"><div class="big">🖼️</div><h3>A Pixel</h3><p>Each tiny dot is either <strong>black (1)</strong> or <strong>white (0)</strong> in a 1-bit image</p></div>
+  </div>
+  <div class="analogy-row" style="margin-top:6px;">
+    <div class="analogy-box"><div class="big">🧩</div><h3>Mosaic Tiles</h3><p>Thousands of tiny coloured tiles together make a big picture — just like pixels!</p></div>
+    <div class="arrow">→</div>
+    <div class="analogy-box"><div class="big">🔍</div><h3>Zoom Into Any Photo</h3><p>Keep zooming on any digital photo and you'll see the individual coloured pixel squares</p></div>
+  </div>
+  <div class="highlight-box">🔑 A computer can't store a "picture" — it stores <strong>numbers</strong>. Binary numbers tell the computer what colour each pixel should be!</div>
+</div>
+
+<!-- S7 CORE CONTENT -->
+<div class="slide" id="s7">
+  <div class="section-meta"><span class="tag tag-learn">📖 Core Content</span><span class="time-pill">⏱️ ~4 mins</span></div>
+  <div class="slide-title">How Binary Represents Images</div>
+  <div class="two-col">
+    <div class="info-card"><h3>⬛ Black &amp; White (1-bit)</h3><ul><li>Each pixel = 1 bit</li><li><strong>0</strong> = White &nbsp;|&nbsp; <strong>1</strong> = Black</li><li>Only 2 possible colours</li></ul></div>
+    <div class="info-card"><h3>🌈 Colour Images (Multi-bit)</h3><ul><li>More bits per pixel = more colours</li><li>2-bit → 4 colours (2²)</li><li>8-bit → 256 colours (2⁸)</li><li>24-bit → 16 million+ colours (2²⁴)</li></ul></div>
+  </div>
+  <table>
+    <tr><th>Colour Depth (bits)</th><th>Colours Available</th><th>Example Use</th></tr>
+    <tr><td>1-bit</td><td>2</td><td>Simple B&amp;W icons</td></tr>
+    <tr><td>4-bit</td><td>16</td><td>Early computer graphics</td></tr>
+    <tr><td>8-bit</td><td>256</td><td>GIF images</td></tr>
+    <tr><td>24-bit</td><td>16,777,216</td><td>JPEG photos</td></tr>
+  </table>
+  <div class="highlight-box">🔑 Number of colours = <strong>2^(colour depth)</strong> — e.g. 2⁸ = 256 colours</div>
+</div>
+
+<!-- S8 FILE SIZE -->
+<div class="slide" id="s8">
+  <div class="section-meta"><span class="tag tag-filesize">📐 File Size</span><span class="time-pill">⏱️ ~3 mins</span></div>
+  <div class="slide-title">How Big is an Image File?</div>
+  <div class="formula-box">
+    <div class="formula-text">📏 File Size (bits) = Width (px) × Height (px) × Colour Depth (bits)</div>
+    <div class="formula-sub">More pixels + more colours = bigger file size</div>
+  </div>
+  <div class="card card-yellow">
+    <div style="font-weight:800;font-size:.97rem;color:#5a3e00;margin-bottom:8px;">✏️ Worked Example — Step by Step</div>
+    <div style="font-size:.97rem;font-weight:700;color:#333;margin-bottom:9px;">An image is <strong>4 px wide</strong>, <strong>3 px tall</strong>, colour depth <strong>8 bits</strong>. What is the file size?</div>
+    <div class="worked-steps">
+      <div class="step"><span class="step-num">1</span>Total pixels: 4 × 3 = <strong>12 pixels</strong></div>
+      <div class="step"><span class="step-num">2</span>× colour depth: 12 × 8 = <strong>96 bits</strong></div>
+      <div class="step"><span class="step-num">3</span>Convert: 96 ÷ 8 = <strong>12 bytes</strong></div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="info-card"><h3>📈 What increases file size?</h3><ul><li>Higher resolution (more pixels)</li><li>Greater colour depth (more bits per pixel)</li></ul></div>
+    <div class="info-card"><h3>🔄 Useful conversions</h3><ul><li>8 bits = 1 byte</li><li>1,000 bytes ≈ 1 KB</li><li>1,000 KB ≈ 1 MB</li></ul></div>
+  </div>
+</div>
+
+<!-- S9 HINGE -->
+<div class="slide" id="s9">
+  <div class="section-meta"><span class="tag tag-hinge">🚦 Hinge Question</span><span class="time-pill">⏱️ ~2 mins</span></div>
+  <div class="slide-title">Check Your Understanding!</div>
+  <div class="slide-subtitle">Discuss with your partner first, then click your answer 👥</div>
+  <div class="card card-primary" style="margin-top:4px;">
+    <div style="font-weight:800;font-size:1.1rem;color:var(--primary);line-height:1.5;">🤔 An image is 4 pixels wide and 4 pixels tall. Each pixel uses 1 bit.<br><br>How many bits are needed to store this image?</div>
+    <div class="hinge-options" id="hingeGroup">
+      <div class="hinge-opt" onclick="hinge(this,'wrong')">A) 4 bits</div>
+      <div class="hinge-opt" onclick="hinge(this,'wrong')">B) 8 bits</div>
+      <div class="hinge-opt" onclick="hinge(this,'correct')">C) 16 bits</div>
+      <div class="hinge-opt" onclick="hinge(this,'wrong')">D) 32 bits</div>
+    </div>
+    <div id="hingeExplain" class="model-box hidden">✅ <strong>Answer: C — 16 bits</strong><br>Using the formula: 4 × 4 × 1 = <strong>16 bits</strong>. (4 wide × 4 tall = 16 pixels. Each pixel = 1 bit.)</div>
+  </div>
+  <div class="highlight-box">📐 <strong>Reminder:</strong> File Size (bits) = Width × Height × Colour Depth</div>
+</div>
+
+<!-- S10 EXAM -->
+<div class="slide" id="s10">
+  <div class="section-meta"><span class="tag tag-exam">📝 Exam Practice</span><span class="time-pill">⏱️ ~4 mins</span></div>
+  <div class="slide-title">Have a Go — Exam Style Question</div>
+  <div class="card card-accent">
+    <div style="font-weight:800;font-size:.97rem;color:#7a3b00;margin-bottom:7px;">📋 Question (4 marks)</div>
+    <p style="font-size:.99rem;font-weight:700;line-height:1.65;">A digital image is 10 pixels wide and 10 pixels tall. The colour depth is 8 bits per pixel.<br><br>(a) Calculate the file size in bits. &nbsp;<em>[2 marks]</em><br>(b) Explain what would happen to the file size if the colour depth was increased to 24 bits. &nbsp;<em>[2 marks]</em></p>
+  </div>
+  <div style="font-weight:800;font-size:.97rem;color:var(--primary);margin-bottom:4px;">✅ Checklist:</div>
+  <div class="checklist">
+    <div class="check-item"><input type="checkbox" id="c1"><label for="c1">I used the formula: Width × Height × Colour Depth</label></div>
+    <div class="check-item"><input type="checkbox" id="c2"><label for="c2">I calculated: 10 × 10 = 100 pixels</label></div>
+    <div class="check-item"><input type="checkbox" id="c3"><label for="c3">I multiplied 100 × 8 to get the answer in bits</label></div>
+    <div class="check-item"><input type="checkbox" id="c4"><label for="c4">For part (b), I said the file size would increase</label></div>
+    <div class="check-item"><input type="checkbox" id="c5"><label for="c5">I explained why — more bits per pixel = more data to store</label></div>
+  </div>
+  <button class="reveal-btn" onclick="toggleModel()">👁️ Reveal Model Answer</button>
+  <div id="modelAnswer" class="model-box hidden"><strong>(a)</strong> 10 × 10 × 8 = <strong>800 bits</strong> ✅<br><br><strong>(b)</strong> The file size would <strong>increase</strong>. A higher colour depth means more bits are needed per pixel. Each pixel now requires 24 bits instead of 8, so the total number of bits is much larger. ✅</div>
+</div>
+
+<!-- S11 SUMMARY -->
+<div class="slide" id="s11">
+  <div class="section-meta"><span class="tag tag-summary">🏁 Summary</span><span class="time-pill">⏱️ ~2 mins</span></div>
+  <div class="slide-title">What Did We Learn Today? 🌟</div>
+  <ul class="obj-list">
+    <li><span class="obj-icon">✅</span><span>Images are made of tiny dots called <strong>pixels</strong></span></li>
+    <li><span class="obj-icon">✅</span><span>Each pixel is stored as a <strong>binary number</strong> (0s and 1s)</span></li>
+    <li><span class="obj-icon">✅</span><span><strong>Colour depth</strong> = bits per pixel → more bits = more colours</span></li>
+    <li><span class="obj-icon">✅</span><span>File size = <strong>Width × Height × Colour Depth</strong></span></li>
+  </ul>
+  <div class="highlight-box">🧠 <strong>Exit Ticket:</strong> Whiteboard — ONE thing you learned + ONE question you still have!</div>
+  <div class="two-col" style="margin-top:4px;">
+    <div class="info-card" style="text-align:center;"><div style="font-size:1.9rem;">🔢</div><h3>Next lesson…</h3><p>RGB channels and how 24-bit colour works</p></div>
+    <div class="info-card" style="text-align:center;"><div style="font-size:1.9rem;">🎉</div><h3>Well done today!</h3><p>You now understand how every image is just <strong>numbers!</strong></p></div>
+  </div>
+</div>
+
+</div>
+
+<div class="bottombar">
+  <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>◀ Back</button>
+  <div class="nav-dots" id="navDots"></div>
+  <button class="nav-btn" id="nextBtn" onclick="navigate(1)">Next ▶</button>
+</div>
+
+<script>
+/* ── NAV ── */
+const TOTAL=11; let cur=1;
+const dotsEl=document.getElementById('navDots');
+for(let i=1;i<=TOTAL;i++){const d=document.createElement('div');d.className='dot'+(i===1?' active':'');d.onclick=()=>goTo(i);dotsEl.appendChild(d);}
+function goTo(n){document.getElementById('s'+cur).classList.remove('active');document.querySelectorAll('.dot')[cur-1].classList.remove('active');cur=n;document.getElementById('s'+cur).classList.add('active');document.querySelectorAll('.dot')[cur-1].classList.add('active');document.getElementById('slideCounter').textContent=cur+' / '+TOTAL;document.getElementById('progressFill').style.width=(cur/TOTAL*100)+'%';document.getElementById('prevBtn').disabled=cur===1;document.getElementById('nextBtn').disabled=cur===TOTAL;if(cur===4)setTimeout(()=>{switchViz('bitmap');},50);}
+function navigate(d){goTo(cur+d);}
+function mcq(id,el,type){const p=document.getElementById(id);if(p.dataset.answered)return;p.dataset.answered='1';el.classList.add(type);[...p.children].forEach(c=>c.classList.add('locked'));}
+function hinge(el,type){const g=document.getElementById('hingeGroup');if(g.dataset.answered)return;g.dataset.answered='1';el.classList.add(type);[...g.children].forEach(c=>c.classList.add('locked'));document.getElementById('hingeExplain').classList.remove('hidden');}
+function toggleModel(){document.getElementById('modelAnswer').classList.toggle('hidden');}
+function revealVocab(card){card.classList.toggle('revealed');card.querySelector('.vocab-hint').style.display=card.classList.contains('revealed')?'none':'block';}
+
+/* ── VIZ TABS ── */
+const tabIds=['bitmap','pixel','resolution','colourdepth'];
+function switchViz(id){
+  document.querySelectorAll('.viz-tab').forEach((t,i)=>t.classList.toggle('active',tabIds[i]===id));
+  document.querySelectorAll('.viz-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('vp-'+id).classList.add('active');
+  if(id==='pixel')setTimeout(drawPixelScene,30);
+  if(id==='resolution')setTimeout(()=>{initRes();updateRes();},30);
+  if(id==='colourdepth')setTimeout(()=>{setDepth(1,document.querySelector('.cd-depth-btn'));},30);
+}
+
+/* ══════════════════════════════════════
+   BITMAP DRAW
+══════════════════════════════════════ */
+let bmSize=8, bmData=[], isDrawing=false, drawVal=1;
+function resizeBitmap(n){
+  bmSize=n; bmData=new Array(n*n).fill(0);
+  document.querySelectorAll('#vp-bitmap .ctrl-btn').forEach(b=>{
+    if(['6×6','8×8','10×10'].includes(b.textContent)) b.classList.toggle('active-tool',b.textContent===n+'×'+n);
+  });
+  renderBitmap();
+}
+function clearBitmap(){bmData.fill(0);renderBitmap();}
+function fillSmiley(){
+  bmData.fill(0);
+  const s8=[[0,0,1,1,1,1,0,0],[0,1,0,0,0,0,1,0],[1,0,1,0,0,1,0,1],[1,0,0,0,0,0,0,1],[1,0,1,0,0,1,0,1],[1,0,0,1,1,0,0,1],[0,1,0,0,0,0,1,0],[0,0,1,1,1,1,0,0]];
+  if(bmSize===8){s8.forEach((r,ri)=>r.forEach((v,ci)=>bmData[ri*8+ci]=v));}
+  else{for(let i=0;i<bmSize*bmSize;i++)bmData[i]=Math.random()>.65?1:0;}
+  renderBitmap();
+}
+function fillHeart(){
+  bmData.fill(0);
+  const h8=[[0,1,1,0,0,1,1,0],[1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,0],[0,0,1,1,1,1,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]];
+  if(bmSize===8){h8.forEach((r,ri)=>r.forEach((v,ci)=>bmData[ri*8+ci]=v));}
+  else{for(let i=0;i<bmSize*bmSize;i++)bmData[i]=Math.random()>.6?1:0;}
+  renderBitmap();
+}
+function renderBitmap(){
+  const g=document.getElementById('bitmapGrid');
+  const sz=Math.min(40,Math.floor(300/bmSize));
+  g.style.gridTemplateColumns=`repeat(${bmSize},${sz}px)`;
+  g.innerHTML='';
+  bmData.forEach((v,i)=>{
+    const px=document.createElement('div');
+    px.className='bpx '+(v?'on':'off');
+    px.style.width=sz+'px'; px.style.height=sz+'px';
+    px.textContent=v;
+    px.addEventListener('mousedown',e=>{isDrawing=true;drawVal=v?0:1;bmData[i]=drawVal;renderBitmap();e.preventDefault();});
+    px.addEventListener('mouseenter',e=>{if(isDrawing&&e.buttons===1){bmData[i]=drawVal;renderBitmap();}});
+    g.appendChild(px);
+  });
+  document.addEventListener('mouseup',()=>isDrawing=false,{once:true});
+  updateBinaryRows();
+  document.getElementById('pixelBadge').textContent=`${bmSize*bmSize} pixels total | ${bmData.filter(x=>x).length} black`;
+}
+function updateBinaryRows(){
+  const rows=[];
+  for(let r=0;r<bmSize;r++){let row='';for(let c=0;c<bmSize;c++)row+=bmData[r*bmSize+c];rows.push(row);}
+  document.getElementById('binaryRows').innerHTML=rows.map((r,i)=>`<span style="color:#777">R${i+1}:</span> <span style="color:var(--primary)">${r}</span>`).join('<br>');
+}
+resizeBitmap(8);
+
+/* ══════════════════════════════════════
+   PIXEL VIEW — procedural landscape
+══════════════════════════════════════ */
+let pixImageData=null;
+function buildLandscapeImage(W,H){
+  // Procedural: sky gradient + sun + hills + grass + water reflection
+  const arr=new Uint8ClampedArray(W*H*4);
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const idx=(y*W+x)*4;
+      const fx=x/W, fy=y/H;
+      let r,g,b;
+      // sky (top 55%)
+      if(fy<0.55){
+        // gradient light blue → deeper blue
+        r=Math.round(100+120*(1-fy/0.55));
+        g=Math.round(160+80*(1-fy/0.55));
+        b=Math.round(210+40*(1-fy/0.55));
+        // sun circle
+        const sx=0.72,sy=0.18,sr=0.07;
+        if(Math.hypot(fx-sx,fy-sy)<sr){r=255;g=240;b=100;}
+        // soft sun glow
+        else if(Math.hypot(fx-sx,fy-sy)<sr*2.2){r=Math.min(255,r+60);g=Math.min(255,g+40);b=Math.max(0,b-30);}
+      }
+      // hills (55%–70%)
+      else if(fy<0.70){
+        const hillVal=0.57+0.08*Math.sin(fx*14)+0.04*Math.sin(fx*7+1);
+        if(fy<hillVal){r=Math.round(100+120*(1-fy/0.55));g=Math.round(160+80*(1-fy/0.55));b=Math.round(210+40*(1-fy/0.55));}
+        else{const t=(fy-hillVal)/0.13;r=Math.round(50+30*t);g=Math.round(130-40*t);b=Math.round(50+10*t);}
+      }
+      // grass (70%–80%)
+      else if(fy<0.80){
+        const t=(fy-0.70)/0.10;
+        r=Math.round(40+20*t+15*Math.sin(fx*20));
+        g=Math.round(140-30*t+10*Math.sin(fx*15));
+        b=Math.round(40+10*t);
+      }
+      // water (80%–100%) — sky reflection tinted
+      else{
+        const t=(fy-0.80)/0.20;
+        r=Math.round(60+80*t);
+        g=Math.round(100+80*t);
+        b=Math.round(160+60*t);
+        // ripple
+        if(Math.round((fx*W+t*20))%6<2){r=Math.min(255,r+20);g=Math.min(255,g+20);b=Math.min(255,b+20);}
+      }
+      arr[idx]=r; arr[idx+1]=g; arr[idx+2]=b; arr[idx+3]=255;
+    }
+  }
+  return arr;
+}
+function drawPixelScene(){
+  const c=document.getElementById('pixCanvas');
+  if(!c)return;
+  const W=260,H=200;
+  c.width=W;c.height=H;
+  const ctx=c.getContext('2d');
+  if(!pixImageData)pixImageData=buildLandscapeImage(W,H);
+  updatePixelView();
+}
+function updatePixelView(){
+  const c=document.getElementById('pixCanvas');
+  if(!c)return;
+  const W=260,H=200;
+  if(!pixImageData)pixImageData=buildLandscapeImage(W,H);
+  const ctx=c.getContext('2d');
+  const blockSize=parseInt(document.getElementById('pixSlider').value)||1;
+  document.getElementById('pixSizeVal').textContent=blockSize;
+  ctx.clearRect(0,0,W,H);
+  // draw blocked version
+  for(let y=0;y<H;y+=blockSize){
+    for(let x=0;x<W;x+=blockSize){
+      // average colour in block
+      let rT=0,gT=0,bT=0,cnt=0;
+      for(let dy=0;dy<blockSize&&y+dy<H;dy++){
+        for(let dx=0;dx<blockSize&&x+dx<W;dx++){
+          const idx=((y+dy)*W+(x+dx))*4;
+          rT+=pixImageData[idx];gT+=pixImageData[idx+1];bT+=pixImageData[idx+2];cnt++;
+        }
+      }
+      ctx.fillStyle=`rgb(${Math.round(rT/cnt)},${Math.round(gT/cnt)},${Math.round(bT/cnt)})`;
+      ctx.fillRect(x,y,blockSize,blockSize);
+      if(blockSize>=8){ctx.strokeStyle='rgba(0,0,0,0.08)';ctx.strokeRect(x,y,blockSize,blockSize);}
+    }
+  }
+  // label
+  const cols=Math.ceil(W/blockSize), rows=Math.ceil(H/blockSize);
+  const badge=document.getElementById('pixFactBadge');
+  if(blockSize===1)badge.textContent='At 1px blocks → the image looks smooth and natural';
+  else if(blockSize<8)badge.textContent=`Pixel blocks: ${blockSize}px — starting to see blocky areas`;
+  else badge.textContent=`Each square = 1 pixel! Image has ~${cols}×${rows} = ${cols*rows} pixels at this zoom`;
+}
+
+/* ══════════════════════════════════════
+   RESOLUTION — same landscape, resampled
+══════════════════════════════════════ */
+function initRes(){if(!pixImageData)pixImageData=buildLandscapeImage(260,200);}
+function updateRes(){
+  const W=260,H=200;
+  const rw=parseInt(document.getElementById('resW').value);
+  const rh=parseInt(document.getElementById('resH').value);
+  document.getElementById('resWLbl').textContent=rw;
+  document.getElementById('resHLbl').textContent=rh;
+  document.getElementById('resLabel').textContent=`Resolution: ${rw}×${rh}`;
+  document.getElementById('resStat').innerHTML=`Total pixels: ${rw*rh}<br>At 8-bit → ${rw*rh*8} bits (${Math.round(rw*rh)} bytes)`;
+  const c=document.getElementById('resCanvas');
+  c.width=W;c.height=H;
+  const ctx=c.getContext('2d');
+  if(!pixImageData)pixImageData=buildLandscapeImage(W,H);
+  // downsample then upscale
+  const off=document.createElement('canvas');
+  off.width=rw;off.height=rh;
+  const octx=off.getContext('2d');
+  const srcID=new ImageData(new Uint8ClampedArray(pixImageData),W,H);
+  const srcC=document.createElement('canvas');srcC.width=W;srcC.height=H;
+  srcC.getContext('2d').putImageData(srcID,0,0);
+  octx.drawImage(srcC,0,0,rw,rh);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(off,0,0,W,H);
+  // grid overlay for low res
+  if(rw<=20){
+    ctx.strokeStyle='rgba(0,0,0,0.12)';
+    const pw=W/rw,ph=H/rh;
+    for(let x=0;x<=W;x+=pw)ctx.strokeRect(x,0,0,H);
+    for(let y=0;y<=H;y+=ph)ctx.strokeRect(0,y,W,0);
+  }
+}
+
+/* ══════════════════════════════════════
+   COLOUR DEPTH — same landscape, quantised
+══════════════════════════════════════ */
+const cdInfoMap={
+  1:'<strong>1-bit</strong> = 2¹ = <strong>2 colours</strong><br>Each pixel needs only <strong>1 bit</strong>.<br>Used for: fax machines, simple B&W icons',
+  2:'<strong>2-bit</strong> = 2² = <strong>4 colours</strong><br>Each pixel needs <strong>2 bits</strong>.<br>Used for: early Game Boy graphics',
+  4:'<strong>4-bit</strong> = 2⁴ = <strong>16 colours</strong><br>Each pixel needs <strong>4 bits</strong>.<br>Used for: early MS-DOS / Windows 3.1 graphics',
+  8:'<strong>8-bit</strong> = 2⁸ = <strong>256 colours</strong><br>Each pixel needs <strong>8 bits</strong>.<br>Used for: GIF images, retro game graphics'
+};
+function setDepth(d,btn){
+  document.querySelectorAll('.cd-depth-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('cdLabel').textContent=`${d}-bit — ${Math.pow(2,d)} colours`;
+  document.getElementById('cdInfo').innerHTML=cdInfoMap[d];
+  const nc=Math.pow(2,d);
+  // build palette
+  const pal=[];
+  if(d===1){pal.push([255,255,255],[0,0,0]);}
+  else if(d===2){pal.push([255,255,255],[170,170,170],[85,85,85],[0,0,0]);}
+  else if(d===4){
+    [[255,255,255],[255,0,0],[0,255,0],[0,0,255],[255,255,0],[0,255,255],[255,0,255],[128,128,128],
+     [128,0,0],[0,128,0],[0,0,128],[128,128,0],[0,128,128],[128,0,128],[192,192,192],[0,0,0]].forEach(c=>pal.push(c));
+  }
+  else{for(let i=0;i<256;i++){const r=Math.round((i&7)*255/7),g=Math.round(((i>>3)&7)*255/7),b=Math.round(((i>>6)&3)*255/3);pal.push([r,g,b]);}}
+  // draw palette swatches
+  const palEl=document.getElementById('cdPalette');
+  palEl.innerHTML='';
+  pal.slice(0,Math.min(pal.length,64)).forEach(([r,g,b])=>{
+    const s=document.createElement('div');s.className='cd-swatch';
+    s.style.background=`rgb(${r},${g},${b})`;palEl.appendChild(s);
+  });
+  if(pal.length>64){const m=document.createElement('div');m.style.cssText='font-size:.78rem;font-weight:700;color:var(--primary);padding:2px 4px;';m.textContent=`+${pal.length-64} more`;palEl.appendChild(m);}
+  // render quantised image
+  const W=260,H=200;
+  const c=document.getElementById('cdCanvas');c.width=W;c.height=H;
+  const ctx=c.getContext('2d');
+  if(!pixImageData)pixImageData=buildLandscapeImage(W,H);
+  const out=ctx.createImageData(W,H);
+  for(let i=0;i<W*H;i++){
+    const si=i*4;
+    const pr=pixImageData[si],pg=pixImageData[si+1],pb=pixImageData[si+2];
+    // find nearest palette colour
+    let best=0,bestDist=Infinity;
+    pal.forEach(([cr,cg,cb],idx)=>{const dist=(pr-cr)**2+(pg-cg)**2+(pb-cb)**2;if(dist<bestDist){bestDist=dist;best=idx;}});
+    const [nr,ng,nb]=pal[best];
+    out.data[si]=nr;out.data[si+1]=ng;out.data[si+2]=nb;out.data[si+3]=255;
+  }
+  ctx.putImageData(out,0,0);
+}
+</script>
+</body>
+</html>
